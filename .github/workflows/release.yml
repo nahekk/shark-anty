@@ -1,10 +1,10 @@
 name: Build
 
-# Builds Windows, macOS and Linux installers. The repo can be private - this
-# only produces the files; you upload them to your own website.
+# Builds Windows, macOS and Linux installers.
 #
-#   - push a tag like v1.3.0   -> builds all three and attaches them to a draft
-#                                 GitHub release (download them from there)
+#   - push a tag like v1.3.0   -> builds all three and publishes a GitHub release.
+#                                 sha.best links to the latest release, and the app's
+#                                 update check reads latest.json from it.
 #   - run it by hand (Actions -> Build -> Run workflow) -> builds all three and
 #                                 uploads them as workflow artifacts
 
@@ -65,12 +65,27 @@ jobs:
           path: out/*
           if-no-files-found: error
 
-      - name: Attach to draft release (tag builds only)
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+  # Runs once every platform is built, so a release is never missing installers.
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
         with:
-          draft: true
-          files: |
-            dist/*.exe
-            dist/*.dmg
-            dist/*.AppImage
+          path: out
+          merge-multiple: true
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          printf '{ "version": "%s", "url": "https://sha.best/anty/", "notes": "" }\n' "$version" > latest.json
+          gh release create "$GITHUB_REF_NAME" \
+            "out/SharkAnty-Setup-$version.exe" \
+            "out/SharkAnty-$version-mac-arm64.dmg" \
+            "out/SharkAnty-$version-mac-x64.dmg" \
+            "out/SharkAnty-$version-linux-x86_64.AppImage" \
+            latest.json \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "Shark{anty} $version" --generate-notes

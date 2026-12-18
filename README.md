@@ -111,16 +111,17 @@ npm run dist:linux   # Linux AppImage (on Linux)
 ```
 
 Each platform is built on its own OS. `.github/workflows/release.yml` builds all
-three (push a `vX.Y.Z` tag or run it manually) and attaches the installers to a
-draft release.
+three. Pushing a `vX.Y.Z` tag that matches the version in `package.json` publishes
+them as a GitHub release.
 
 ## Releases
 
-Releases are hosted at [sha.best](https://sha.best). `WEBSITE` and `UPDATE_FEED`
-in `src/main/config.js` point the in-app update check at a small JSON feed:
+[sha.best](https://sha.best/anty/) links to the latest GitHub release. The in-app
+update check reads `https://sha.best/latest.json`, which redirects to the
+`latest.json` attached to that release:
 
 ```json
-{ "version": "1.3.0", "url": "https://sha.best", "notes": "" }
+{ "version": "1.3.0", "url": "https://sha.best/anty/", "notes": "" }
 ```
 
 ## License
